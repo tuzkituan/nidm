@@ -1,0 +1,370 @@
+import { Button, LineEdit, SpinBox, CheckBox, ProgressIndicator, ListView, Palette } from "std-widgets.slint";
+
+export struct Row {
+    id: int,
+    name: string,
+    size: string,
+    progress: float,
+    // "42%", or empty when the size is unknown
+    percent: string,
+    speed: string,
+    eta: string,
+    status: string,
+    // 0 queued, 1 running, 2 paused, 3 done, 4 failed
+    state: int,
+    detail: string,
+}
+
+component Dialog inherits Rectangle {
+    in property <string> heading;
+    background: #00000080;
+    // Swallow clicks behind the dialog.
+    TouchArea { }
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: min(parent.width - 40px, 560px);
+        height: body.preferred-height;
+        background: Palette.background;
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: Palette.border;
+        body := VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+            Text {
+                text: root.heading;
+                font-size: 18px;
+                font-weight: 600;
+            }
+            @children
+        }
+    }
+}
+
+component Field inherits HorizontalLayout {
+    in property <string> label;
+    spacing: 12px;
+    Text {
+        text: root.label;
+        width: 200px;
+        vertical-alignment: center;
+    }
+    @children
+}
+
+export component MainWindow inherits Window {
+    title: "nidm";
+    icon: root.app-icon;
+    preferred-width: 960px;
+    preferred-height: 540px;
+    min-width: 680px;
+    min-height: 360px;
+
+    in property <image> app-icon;
+    in property <[Row]> rows;
+    in property <string> footer;
+    in-out property <int> selected: -1;
+
+    in-out property <bool> add-open;
+    in-out property <string> add-url;
+    in-out property <string> add-name;
+
+    in-out property <bool> remove-open;
+    in-out property <bool> remove-file;
+
+    // Clipboard offer; empty when none.
+    in-out property <string> offer-url;
+
+    in-out property <bool> settings-open;
+    in-out property <string> s-dir;
+    in-out property <int> s-connections;
+    in-out property <int> s-max;
+    in-out property <int> s-limit;
+    in-out property <bool> s-schedule;
+    in-out property <string> s-start;
+    in-out property <string> s-stop;
+    in-out property <bool> s-clipboard;
+    in-out property <string> s-error;
+
+    callback add(string, string);
+    callback pause(int);
+    callback resume(int);
+    callback remove(int, bool);
+    callback open-file(int);
+    callback open-folder(int);
+    callback pause-all();
+    callback resume-all();
+    callback open-settings();
+    callback save-settings();
+    callback accept-offer();
+
+    property <bool> has-selection: root.selected >= 0 && root.selected < root.rows.length;
+    property <Row> current: root.has-selection ? root.rows[root.selected] : { id: -1, state: -1 };
+
+    VerticalLayout {
+        HorizontalLayout {
+            padding: 8px;
+            spacing: 6px;
+            Button {
+                text: "Add URL";
+                primary: true;
+                clicked => {
+                    root.add-url = "";
+                    root.add-name = "";
+                    root.add-open = true;
+                }
+            }
+            Button {
+                text: "Resume";
+                enabled: root.current.state == 2 || root.current.state == 4;
+                clicked => { root.resume(root.current.id); }
+            }
+            Button {
+                text: "Pause";
+                enabled: root.current.state == 0 || root.current.state == 1;
+                clicked => { root.pause(root.current.id); }
+            }
+            Button {
+                text: "Remove";
+                enabled: root.has-selection;
+                clicked => {
+                    root.remove-file = false;
+                    root.remove-open = true;
+                }
+            }
+            Button {
+                text: "Open folder";
+                enabled: root.has-selection;
+                clicked => { root.open-folder(root.current.id); }
+            }
+            Rectangle { width: 12px; }
+            Button {
+                text: "Resume all";
+                clicked => { root.resume-all(); }
+            }
+            Button {
+                text: "Pause all";
+                clicked => { root.pause-all(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Button {
+                text: "Settings";
+                clicked => { root.open-settings(); }
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Palette.border;
+        }
+
+        // Column headings; widths match the rows below.
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            height: 28px;
+            spacing: 12px;
+            Text { text: "Name"; horizontal-stretch: 1; vertical-alignment: center; color: Palette.foreground.transparentize(40%); }
+            Text { text: "Size"; width: 140px; vertical-alignment: center; color: Palette.foreground.transparentize(40%); }
+            Text { text: "Progress"; width: 170px; vertical-alignment: center; color: Palette.foreground.transparentize(40%); }
+            Text { text: "Speed"; width: 90px; vertical-alignment: center; color: Palette.foreground.transparentize(40%); }
+            Text { text: "Time left"; width: 70px; vertical-alignment: center; color: Palette.foreground.transparentize(40%); }
+            Text { text: "Status"; width: 90px; vertical-alignment: center; color: Palette.foreground.transparentize(40%); }
+        }
+
+        ListView {
+            vertical-stretch: 1;
+            for row[i] in root.rows: Rectangle {
+                property <color> fg: i == root.selected ? Palette.selection-foreground : Palette.foreground;
+                height: 36px;
+                background: i == root.selected ? Palette.selection-background : touch.has-hover ? Palette.alternate-background : transparent;
+                touch := TouchArea {
+                    clicked => { root.selected = i; }
+                    double-clicked => {
+                        root.selected = i;
+                        if row.state == 3 { root.open-file(row.id); }
+                    }
+                }
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 12px;
+                    Text {
+                        text: row.name;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        color: fg;
+                    }
+                    Text { text: row.size; width: 140px; vertical-alignment: center; overflow: elide; color: fg; }
+                    HorizontalLayout {
+                        width: 170px;
+                        spacing: 8px;
+                        alignment: stretch;
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            ProgressIndicator {
+                                progress: row.progress;
+                                indeterminate: row.state == 1 && row.percent == "";
+                            }
+                        }
+                        Text { text: row.percent; width: 44px; vertical-alignment: center; horizontal-alignment: right; color: fg; }
+                    }
+                    Text { text: row.speed; width: 90px; vertical-alignment: center; color: fg; }
+                    Text { text: row.eta; width: 70px; vertical-alignment: center; color: fg; }
+                    Text {
+                        text: row.status;
+                        width: 90px;
+                        vertical-alignment: center;
+                        color: i == root.selected ? fg : row.state == 4 ? #d13438 : row.state == 3 ? #107c10 : Palette.foreground;
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Palette.border;
+        }
+        HorizontalLayout {
+            padding: 8px;
+            padding-left: 14px;
+            Text {
+                text: root.current.state == 4 ? root.current.detail : root.footer;
+                overflow: elide;
+                color: root.current.state == 4 ? #d13438 : Palette.foreground.transparentize(30%);
+            }
+        }
+    }
+
+    if root.add-open: Dialog {
+        heading: "Add download";
+        url := LineEdit {
+            placeholder-text: "https://example.com/file.iso";
+            text <=> root.add-url;
+            init => { self.focus(); }
+            accepted => {
+                root.add(root.add-url, root.add-name);
+                root.add-open = false;
+            }
+        }
+        LineEdit {
+            placeholder-text: "File name (optional, taken from the server)";
+            text <=> root.add-name;
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button {
+                text: "Cancel";
+                clicked => { root.add-open = false; }
+            }
+            Button {
+                text: "Download";
+                primary: true;
+                enabled: root.add-url != "";
+                clicked => {
+                    root.add(root.add-url, root.add-name);
+                    root.add-open = false;
+                }
+            }
+        }
+    }
+
+    if root.remove-open: Dialog {
+        heading: "Remove \"" + root.current.name + "\"?";
+        CheckBox {
+            text: "Also delete the downloaded file";
+            checked <=> root.remove-file;
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button {
+                text: "Cancel";
+                clicked => { root.remove-open = false; }
+            }
+            Button {
+                text: "Remove";
+                primary: true;
+                clicked => {
+                    root.remove(root.current.id, root.remove-file);
+                    root.remove-open = false;
+                    root.selected = -1;
+                }
+            }
+        }
+    }
+
+    if root.offer-url != "": Dialog {
+        heading: "Download the copied link?";
+        Text {
+            text: root.offer-url;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button {
+                text: "Ignore";
+                clicked => { root.offer-url = ""; }
+            }
+            Button {
+                text: "Download";
+                primary: true;
+                clicked => { root.accept-offer(); }
+            }
+        }
+    }
+
+    if root.settings-open: Dialog {
+        heading: "Settings";
+        Field {
+            label: "Download folder";
+            LineEdit { text <=> root.s-dir; }
+        }
+        Field {
+            label: "Connections per file";
+            SpinBox { minimum: 1; maximum: 32; value <=> root.s-connections; }
+        }
+        Field {
+            label: "Downloads at once";
+            SpinBox { minimum: 1; maximum: 10; value <=> root.s-max; }
+        }
+        Field {
+            label: "Speed limit (KiB/s, 0 = off)";
+            SpinBox { minimum: 0; maximum: 1000000; step-size: 128; value <=> root.s-limit; }
+        }
+        Field {
+            label: "Only download between";
+            CheckBox { checked <=> root.s-schedule; }
+            LineEdit { width: 80px; text <=> root.s-start; enabled: root.s-schedule; placeholder-text: "01:00"; }
+            Text { text: "and"; vertical-alignment: center; }
+            LineEdit { width: 80px; text <=> root.s-stop; enabled: root.s-schedule; placeholder-text: "07:00"; }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        Field {
+            label: "Watch the clipboard";
+            CheckBox { checked <=> root.s-clipboard; text: "Offer to download copied links"; }
+        }
+        if root.s-error != "": Text {
+            text: root.s-error;
+            color: #d13438;
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button {
+                text: "Cancel";
+                clicked => { root.settings-open = false; }
+            }
+            Button {
+                text: "Save";
+                primary: true;
+                clicked => { root.save-settings(); }
+            }
+        }
+    }
+}

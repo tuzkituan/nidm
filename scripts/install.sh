@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Builds nidm and installs it for the current user (Linux):
+# binaries, launcher entry, icon and the browser native messaging host.
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+bin=${PREFIX:-$HOME/.local}/bin
+share=${XDG_DATA_HOME:-$HOME/.local/share}
+host=com.tuzkituan.nidm
+chrome_id=fhaabjkklhflmfelpmmajbibkpmlcnej
+firefox_id=nidm@tuzkituan
+
+cargo build --release --manifest-path "$root/Cargo.toml" -p nidm -p nidm-host
+install -Dm755 "$root/target/release/nidm" "$bin/nidm"
+install -Dm755 "$root/target/release/nidm-host" "$bin/nidm-host"
+install -Dm644 "$root/assets/nidm.png" "$share/icons/hicolor/256x256/apps/nidm.png"
+
+install -Dm644 /dev/stdin "$share/applications/nidm.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=nidm
+Comment=Download manager
+Exec=$bin/nidm %U
+Icon=nidm
+Terminal=false
+Categories=Network;FileTransfer;
+StartupWMClass=nidm
+DESKTOP
+
+manifest() {
+  cat <<JSON
+{
+  "name": "$host",
+  "description": "nidm download manager",
+  "path": "$bin/nidm-host",
+  "type": "stdio",
+  $1
+}
+JSON
+}
+
+chromium_dirs=(
+  "$HOME/.config/google-chrome"
+  "$HOME/.config/chromium"
+  "$HOME/.config/BraveSoftware/Brave-Browser"
+  "$HOME/.config/microsoft-edge"
+  "$HOME/.config/vivaldi"
+)
+for dir in "${chromium_dirs[@]}"; do
+  [ -d "$dir" ] || continue
+  manifest "\"allowed_origins\": [\"chrome-extension://$chrome_id/\"]" |
+    install -Dm644 /dev/stdin "$dir/NativeMessagingHosts/$host.json"
+  echo "native host: $dir"
+done
+
+for dir in "$HOME/.mozilla" "$HOME/snap/firefox/common/.mozilla"; do
+  [ -d "$dir" ] || continue
+  manifest "\"allowed_extensions\": [\"$firefox_id\"]" |
+    install -Dm644 /dev/stdin "$dir/native-messaging-hosts/$host.json"
+  echo "native host: $dir"
+done
+
+echo "installed nidm to $bin"

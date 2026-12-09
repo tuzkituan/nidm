@@ -34,5 +34,8 @@ cp -a %{_stage}/. %{buildroot}/
 %config(noreplace) /etc/opt/brave.com/brave/native-messaging-hosts/com.tuzkituan.nidm.json
 
 %changelog
+* Wed Dec 09 2026 Tuan Nguyen <tuannguyenitpy@gmail.com> - 0.1.1-1
+- New icons, name shown as NIDM
+
 * Wed Dec 09 2026 Tuan Nguyen <tuannguyenitpy@gmail.com> - 0.1.0-1
 - First release

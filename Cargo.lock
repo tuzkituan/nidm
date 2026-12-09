@@ -3419,7 +3419,7 @@ dependencies = [
 
 [[package]]
 name = "nidm"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "arboard",
@@ -3437,7 +3437,7 @@ dependencies = [
 
 [[package]]
 name = "nidm-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -3455,7 +3455,7 @@ dependencies = [
 
 [[package]]
 name = "nidm-host"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "nidm-core",

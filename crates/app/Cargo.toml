@@ -9,10 +9,17 @@ anyhow = "1.0.105"
 arboard = "3.7.0"
 nidm-core = { version = "0.1.0", path = "../core" }
 notify-rust = "4.19.0"
-serde_json = "1.0.157"
-slint = "1.19.1"
 tokio = { version = "1.54.1", features = ["full"] }
 tray-icon = { version = "0.28.0", default-features = false, features = ["ksni"] }
 
-[build-dependencies]
+# GNOME UI on Linux, Slint elsewhere.
+[target.'cfg(target_os = "linux")'.dependencies]
+adw = { version = "0.9.2", package = "libadwaita", features = ["v1_6"] }
+async-channel = "2.5.0"
+gtk = { version = "0.11.5", package = "gtk4", features = ["v4_12"] }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+slint = "1.19.1"
+
+[target.'cfg(not(target_os = "linux"))'.build-dependencies]
 slint-build = "1.19.1"

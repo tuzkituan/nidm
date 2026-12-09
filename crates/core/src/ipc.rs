@@ -4,7 +4,8 @@
 use std::io;
 
 use anyhow::{Result, bail};
-use interprocess::local_socket::tokio::{Listener, Stream, prelude::*};
+pub use interprocess::local_socket::tokio::Listener;
+use interprocess::local_socket::tokio::{Stream, prelude::*};
 use interprocess::local_socket::{GenericFilePath, GenericNamespaced, ListenerOptions, Name};
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};

@@ -7,24 +7,25 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 bin=${PREFIX:-$HOME/.local}/bin
 share=${XDG_DATA_HOME:-$HOME/.local/share}
 host=com.tuzkituan.nidm
+app_id=io.github.tuzkituan.nidm
 chrome_id=fhaabjkklhflmfelpmmajbibkpmlcnej
 firefox_id=nidm@tuzkituan
 
 cargo build --release --manifest-path "$root/Cargo.toml" -p nidm -p nidm-host
 install -Dm755 "$root/target/release/nidm" "$bin/nidm"
 install -Dm755 "$root/target/release/nidm-host" "$bin/nidm-host"
-install -Dm644 "$root/assets/nidm.png" "$share/icons/hicolor/256x256/apps/nidm.png"
+install -Dm644 "$root/assets/nidm.png" "$share/icons/hicolor/256x256/apps/$app_id.png"
 
-install -Dm644 /dev/stdin "$share/applications/nidm.desktop" <<DESKTOP
+install -Dm644 /dev/stdin "$share/applications/$app_id.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=nidm
 Comment=Download manager
 Exec=$bin/nidm %U
-Icon=nidm
+Icon=$app_id
 Terminal=false
 Categories=Network;FileTransfer;
-StartupWMClass=nidm
+StartupWMClass=$app_id
 DESKTOP
 
 manifest() {

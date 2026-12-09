@@ -1,6 +1,6 @@
 # nidm
 
-A download manager for the desktop, written in Rust with a [Slint](https://slint.dev) UI. Linux first; Windows and macOS later.
+A download manager for the desktop, written in Rust. On Linux the UI is GTK 4 and libadwaita, so it looks and behaves like a GNOME app; Windows and macOS (later) get a [Slint](https://slint.dev) UI.
 
 - **Segmented downloads**: each file is fetched over several connections (8 by default). When a connection finishes its part, it splits the largest remaining part in half, so every connection stays busy until the end.
 - **Pause and resume**, including after quitting or a crash. Progress is saved every 2 seconds; if the file changed on the server (`ETag`, `Last-Modified` or size), the download restarts from zero.
@@ -9,6 +9,8 @@ A download manager for the desktop, written in Rust with a [Slint](https://slint
 - **Tray icon**, **clipboard** watching for copied download links, and a notification when a download finishes or fails.
 
 ## Install
+
+Building on Linux needs the GTK 4 and libadwaita headers (`sudo apt install libgtk-4-dev libadwaita-1-dev` on Debian and Ubuntu).
 
 ```sh
 scripts/install.sh
@@ -38,7 +40,7 @@ State lives in `~/.local/share/nidm/downloads.json`, settings in `~/.config/nidm
 | Path | What |
 | --- | --- |
 | `crates/core` | Engine: probe, segmented download, queue, speed limit, schedule, state, single-instance socket |
-| `crates/app` | Slint app, tray, clipboard, notifications |
+| `crates/app` | The app: GTK/libadwaita UI on Linux (`gtk_ui.rs`), Slint UI elsewhere (`slint_ui.rs`, `ui/`), tray, clipboard, notifications |
 | `crates/host` | Native messaging host the extension talks to |
 | `extension` | WXT browser extension |
 | `scripts/install.sh` | User install for Linux |
@@ -47,7 +49,7 @@ State lives in `~/.local/share/nidm/downloads.json`, settings in `~/.config/nidm
 ## Limits
 
 - Only `http` and `https`. Downloads that need a POST request or exist only in the browser (`blob:`, `data:`) stay in the browser.
-- The single-instance socket and install script are Linux-only for now.
+- The install script is Linux-only, and the Slint UI for Windows and macOS has not been built on those systems yet.
 
 ## Develop
 

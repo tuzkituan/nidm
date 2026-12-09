@@ -1,7 +1,8 @@
-//! Details of one download: status, a map of the file's parts and the
-//! connections fetching them.
+//! Details of one download in its own window: progress, a map of the file's
+//! parts and the connections fetching them.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -11,81 +12,90 @@ use nidm_core::{Connection, Item, Manager, Status};
 
 use crate::fmt;
 
-pub fn show(parent: &impl IsA<gtk::Widget>, manager: Manager, id: u64) {
+thread_local! {
+    /// One window per download; opening it again brings it to the front.
+    static OPEN: RefCell<HashMap<u64, adw::Window>> = RefCell::default();
+}
+
+pub fn show(parent: &impl IsA<gtk::Window>, manager: Manager, id: u64) {
+    if let Some(w) = OPEN.with_borrow(|m| m.get(&id).cloned()) {
+        w.present();
+        return;
+    }
     let Some(item) = manager.snapshot().into_iter().find(|i| i.id == id) else {
         return;
     };
 
-    let value = |title: &str| {
-        let label = gtk::Label::builder().css_classes(["dim-label", "numeric"]).build();
-        let row = adw::ActionRow::builder().title(title).build();
-        row.add_suffix(&label);
-        (row, label)
-    };
-    let address = adw::ActionRow::builder()
-        .title("Address")
-        .subtitle(glib::markup_escape_text(&item.url).as_str())
-        .subtitle_selectable(true)
-        .css_classes(["property"])
-        .build();
-    let (status_row, status) = value("Status");
-    let (size_row, size) = value("File Size");
-    let (done_row, done) = value("Downloaded");
-    let (speed_row, speed) = value("Speed");
-    let (eta_row, eta) = value("Time Left");
-    let (resume_row, resume) = value("Resumable");
-    let info = gtk::ListBox::builder()
-        .selection_mode(gtk::SelectionMode::None)
-        .css_classes(["boxed-list"])
-        .build();
-    for row in [
-        &address,
-        &status_row,
-        &size_row,
-        &done_row,
-        &speed_row,
-        &eta_row,
-        &resume_row,
-    ] {
-        info.append(row);
+    // Summary: amount, percent, bar, speed and time left.
+    let amount = label(&["title-4", "numeric"]);
+    amount.set_hexpand(true);
+    let percent = label(&["title-4", "numeric", "dim-label"]);
+    let top = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    top.append(&amount);
+    top.append(&percent);
+    let progress = gtk::ProgressBar::new();
+    let rate = label(&["dim-label", "numeric"]);
+
+    // Facts that rarely change, as a compact key/value grid.
+    let address = label(&[]);
+    address.set_wrap(true);
+    address.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    address.set_selectable(true);
+    address.set_hexpand(true);
+    address.set_label(&item.url);
+    let size = label(&["numeric"]);
+    let resume = label(&[]);
+    let facts = gtk::Grid::builder().row_spacing(8).column_spacing(18).build();
+    for (row, (key, value)) in [("Address", &address), ("File size", &size), ("Resumable", &resume)]
+        .into_iter()
+        .enumerate()
+    {
+        let k = label(&["dim-label"]);
+        k.set_label(key);
+        k.set_valign(gtk::Align::Start);
+        facts.attach(&k, 0, row as i32, 1, 1);
+        facts.attach(value, 1, row as i32, 1, 1);
     }
 
     // The whole file left to right: downloaded bytes filled in, with a mark
     // where each active connection is writing.
     let parts: Rc<RefCell<(Vec<Connection>, Option<u64>)>> = Rc::default();
-    let map = gtk::DrawingArea::builder().content_height(16).build();
+    let map = gtk::DrawingArea::builder().content_height(14).build();
     map.set_draw_func({
         let parts = parts.clone();
-        move |area, cr, w, h| {
-            let (conns, size) = &*parts.borrow();
-            let (w, h) = (w as f64, h as f64);
-            let fg = area.color();
-            let accent = adw::StyleManager::default().accent_color_rgba();
-            rounded(cr, w, h, 4.0);
-            cr.clip();
-            cr.set_source_rgba(fg.red() as f64, fg.green() as f64, fg.blue() as f64, 0.12);
-            cr.paint().ok();
-            let Some(size) = size.filter(|&s| s > 0) else { return };
-            let x = |b: u64| b as f64 / size as f64 * w;
-            cr.set_source_rgba(accent.red() as f64, accent.green() as f64, accent.blue() as f64, 1.0);
-            for c in conns {
-                cr.rectangle(x(c.start), 0.0, (x(c.pos) - x(c.start)).max(0.0), h);
-            }
-            cr.fill().ok();
-            cr.set_source_rgba(fg.red() as f64, fg.green() as f64, fg.blue() as f64, 0.9);
-            for c in conns.iter().filter(|c| c.active) {
-                cr.rectangle(x(c.pos) - 1.0, 0.0, 2.0, h);
-            }
-            cr.fill().ok();
-        }
+        move |area, cr, w, h| draw_map(area, cr, w as f64, h as f64, &parts.borrow())
     });
-    let conn_list = gtk::ListBox::builder()
-        .selection_mode(gtk::SelectionMode::None)
-        .css_classes(["boxed-list"])
-        .build();
-    let conn_rows: RefCell<Vec<(adw::ActionRow, gtk::Label)>> = RefCell::default();
+    let table = gtk::Grid::builder().row_spacing(4).column_spacing(18).build();
+    for (col, title) in ["#", "Downloaded", "State"].into_iter().enumerate() {
+        let l = label(&["caption-heading", "dim-label"]);
+        l.set_label(title);
+        table.attach(&l, col as i32, 0, 1, 1);
+    }
+    let table_rows: RefCell<Vec<[gtk::Label; 3]>> = RefCell::default();
+    let connections_heading = label(&["heading"]);
+    connections_heading.set_label("Connections");
 
+    let body = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(10)
+        .margin_top(12)
+        .margin_bottom(18)
+        .margin_start(18)
+        .margin_end(18)
+        .build();
+    body.append(&top);
+    body.append(&progress);
+    body.append(&rate);
+    body.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+    body.append(&facts);
+    body.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+    body.append(&connections_heading);
+    body.append(&map);
+    body.append(&table);
+
+    let title = adw::WindowTitle::new(&item.name, "");
     let toggle = gtk::Button::new();
+    toggle.set_use_underline(true);
     toggle.connect_clicked({
         let manager = manager.clone();
         move |_| match manager.snapshot().into_iter().find(|i| i.id == id).map(|i| i.status) {
@@ -94,76 +104,91 @@ pub fn show(parent: &impl IsA<gtk::Widget>, manager: Manager, id: u64) {
             _ => {}
         }
     });
-
-    let heading = |text: &str| {
-        gtk::Label::builder()
-            .label(text)
-            .xalign(0.0)
-            .css_classes(["heading"])
-            .build()
-    };
-    let body = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .spacing(12)
-        .margin_top(6)
-        .margin_bottom(24)
-        .margin_start(18)
-        .margin_end(18)
-        .build();
-    body.append(&info);
-    body.append(&heading("Connections"));
-    body.append(&map);
-    body.append(&conn_list);
-    let view = adw::ToolbarView::new();
     let header = adw::HeaderBar::new();
+    header.set_title_widget(Some(&title));
     header.pack_start(&toggle);
+    let view = adw::ToolbarView::new();
     view.add_top_bar(&header);
     view.set_content(Some(
         &gtk::ScrolledWindow::builder()
             .hscrollbar_policy(gtk::PolicyType::Never)
             .propagate_natural_height(true)
+            .max_content_height(760)
             .child(&body)
             .build(),
     ));
-    let dialog = adw::Dialog::builder()
+    let window = adw::Window::builder()
         .title(&item.name)
-        .content_width(520)
-        .child(&view)
+        .default_width(520)
+        .transient_for(parent)
+        .content(&view)
         .build();
 
     let update = move || {
         let Some(it) = manager.snapshot().into_iter().find(|i| i.id == id) else {
             return false;
         };
-        let conns = manager.connections(id);
-        fill(&it, &status, &size, &done, &speed, &eta, &resume, &toggle);
-        let shown: Vec<&Connection> = conns
-            .iter()
-            .filter(|c| c.end != u64::MAX || it.size.is_none())
-            .collect();
-        let mut rows = conn_rows.borrow_mut();
-        while rows.len() < shown.len() {
-            let label = gtk::Label::builder().css_classes(["dim-label"]).build();
-            let row = adw::ActionRow::builder()
-                .title(format!("Connection {}", rows.len() + 1))
-                .build();
-            row.add_suffix(&label);
-            conn_list.append(&row);
-            rows.push((row, label));
+        let running = it.status == Status::Running;
+        title.set_subtitle(&status_text(&it));
+        match it.size {
+            Some(s) if s > 0 => {
+                amount.set_label(&format!("{} of {}", fmt::bytes(it.done), fmt::bytes(s)));
+                percent.set_label(&format!("{:.1}%", it.done as f64 * 100.0 / s as f64));
+                progress.set_fraction(it.done as f64 / s as f64);
+            }
+            _ => {
+                amount.set_label(&fmt::bytes(it.done));
+                percent.set_label("");
+                if running {
+                    progress.pulse();
+                }
+            }
         }
-        for (i, (row, label)) in rows.iter().enumerate() {
-            let Some(c) = shown.get(i) else {
-                row.set_visible(false);
+        rate.set_label(&match it.size {
+            _ if !running || it.speed == 0 => String::new(),
+            Some(s) => format!(
+                "{}/s · {} left",
+                fmt::bytes(it.speed),
+                fmt::duration(s.saturating_sub(it.done) / it.speed)
+            ),
+            None => format!("{}/s", fmt::bytes(it.speed)),
+        });
+        rate.set_visible(!rate.label().is_empty());
+        size.set_label(&it.size.map(fmt::bytes).unwrap_or_else(|| "Unknown".into()));
+        // Known only after the first connection.
+        resume.set_label(if it.size.is_none() && it.done == 0 {
+            "Not known yet"
+        } else if it.resumable {
+            "Yes"
+        } else {
+            "No"
+        });
+        set_toggle(&toggle, &it.status);
+
+        let conns = manager.connections(id);
+        let mut rows = table_rows.borrow_mut();
+        while rows.len() < conns.len() {
+            let r = rows.len() as i32 + 1;
+            let cells = [label(&["numeric", "dim-label"]), label(&["numeric"]), label(&[])];
+            for (col, cell) in cells.iter().enumerate() {
+                table.attach(cell, col as i32, r, 1, 1);
+            }
+            rows.push(cells);
+        }
+        for (i, [num, got, state]) in rows.iter().enumerate() {
+            let Some(c) = conns.get(i) else {
+                [num, got, state].iter().for_each(|l| l.set_visible(false));
                 continue;
             };
-            row.set_visible(true);
-            let got = fmt::bytes(c.pos - c.start);
-            row.set_subtitle(&if c.end == u64::MAX {
-                got
+            [num, got, state].iter().for_each(|l| l.set_visible(true));
+            num.set_label(&(i + 1).to_string());
+            let done = fmt::bytes(c.pos - c.start);
+            got.set_label(&if c.end == u64::MAX {
+                done
             } else {
-                format!("{got} of {}", fmt::bytes(c.end - c.start))
+                format!("{done} of {}", fmt::bytes(c.end - c.start))
             });
-            label.set_label(if c.active {
+            state.set_label(if c.active {
                 "Receiving"
             } else if c.pos >= c.end {
                 "Done"
@@ -171,7 +196,10 @@ pub fn show(parent: &impl IsA<gtk::Widget>, manager: Manager, id: u64) {
                 "Waiting"
             });
         }
-        conn_list.set_visible(!shown.is_empty());
+        let any = !conns.is_empty();
+        connections_heading.set_visible(any);
+        map.set_visible(any && it.size.is_some());
+        table.set_visible(any);
         *parts.borrow_mut() = (conns, it.size);
         map.queue_draw();
         true
@@ -179,9 +207,13 @@ pub fn show(parent: &impl IsA<gtk::Widget>, manager: Manager, id: u64) {
     update();
 
     let open = Rc::new(Cell::new(true));
-    dialog.connect_closed({
+    window.connect_close_request({
         let open = open.clone();
-        move |_| open.set(false)
+        move |_| {
+            open.set(false);
+            OPEN.with_borrow_mut(|m| m.remove(&id));
+            glib::Propagation::Proceed
+        }
     });
     glib::timeout_add_local(Duration::from_millis(400), move || {
         if open.get() && update() {
@@ -190,65 +222,69 @@ pub fn show(parent: &impl IsA<gtk::Widget>, manager: Manager, id: u64) {
             glib::ControlFlow::Break
         }
     });
-    dialog.present(Some(parent));
+    OPEN.with_borrow_mut(|m| m.insert(id, window.clone()));
+    window.present();
+    // Focus lands on the address and would select all of it.
+    glib::idle_add_local_once(move || address.select_region(0, 0));
 }
 
-#[allow(clippy::too_many_arguments)]
-fn fill(
-    it: &Item,
-    status: &gtk::Label,
-    size: &gtk::Label,
-    done: &gtk::Label,
-    speed: &gtk::Label,
-    eta: &gtk::Label,
-    resume: &gtk::Label,
-    toggle: &gtk::Button,
-) {
-    let running = it.status == Status::Running;
-    status.set_label(match &it.status {
-        Status::Queued => "Queued",
-        Status::Running if it.done == 0 => "Connecting",
-        Status::Running => "Receiving data",
-        Status::Paused => "Paused",
-        Status::Done => "Completed",
-        Status::Failed(e) => e,
-    });
-    size.set_label(&it.size.map(fmt::bytes).unwrap_or_else(|| "Unknown".into()));
-    done.set_label(&match it.size {
-        Some(s) if s > 0 => format!("{} ({:.1}%)", fmt::bytes(it.done), it.done as f64 * 100.0 / s as f64),
-        _ => fmt::bytes(it.done),
-    });
-    speed.set_label(&if running && it.speed > 0 {
-        format!("{}/s", fmt::bytes(it.speed))
-    } else {
-        "–".into()
-    });
-    eta.set_label(&match it.size {
-        Some(s) if running && it.speed > 0 => fmt::duration(s.saturating_sub(it.done) / it.speed),
-        _ => "–".into(),
-    });
-    // Known only after the first connection.
-    resume.set_label(if it.size.is_none() && it.done == 0 {
-        "–"
-    } else if it.resumable {
-        "Yes"
-    } else {
-        "No"
-    });
-    let (label, visible, suggested) = match it.status {
-        Status::Running | Status::Queued => ("_Pause", true, false),
-        Status::Paused => ("_Resume", true, true),
-        Status::Failed(_) => ("_Retry", true, true),
-        Status::Done => ("", false, false),
-    };
-    toggle.set_use_underline(true);
-    toggle.set_label(label);
-    toggle.set_visible(visible);
-    if suggested {
-        toggle.add_css_class("suggested-action")
-    } else {
-        toggle.remove_css_class("suggested-action")
+fn label(classes: &[&str]) -> gtk::Label {
+    let l = gtk::Label::builder().xalign(0.0).build();
+    for c in classes {
+        l.add_css_class(c);
     }
+    l
+}
+
+fn status_text(it: &Item) -> String {
+    match &it.status {
+        Status::Queued => "Queued".into(),
+        Status::Running if it.done == 0 => "Connecting".into(),
+        Status::Running => "Receiving data".into(),
+        Status::Paused => "Paused".into(),
+        Status::Done => "Completed".into(),
+        Status::Failed(e) => e.clone(),
+    }
+}
+
+fn set_toggle(toggle: &gtk::Button, status: &Status) {
+    let (label, suggested) = match status {
+        Status::Running | Status::Queued => ("_Pause", false),
+        Status::Paused => ("_Resume", true),
+        Status::Failed(_) => ("_Retry", true),
+        Status::Done => ("", false),
+    };
+    toggle.set_label(label);
+    toggle.set_visible(!label.is_empty());
+    if suggested {
+        toggle.add_css_class("suggested-action");
+    } else {
+        toggle.remove_css_class("suggested-action");
+    }
+}
+
+fn draw_map(area: &gtk::DrawingArea, cr: &gtk::cairo::Context, w: f64, h: f64, parts: &(Vec<Connection>, Option<u64>)) {
+    let (conns, size) = parts;
+    let fg = area.color();
+    let accent = adw::StyleManager::default().accent_color_rgba();
+    rounded(cr, w, h, 4.0);
+    cr.clip();
+    cr.set_source_rgba(fg.red() as f64, fg.green() as f64, fg.blue() as f64, 0.12);
+    cr.paint().ok();
+    let Some(size) = size.filter(|&s| s > 0) else {
+        return;
+    };
+    let x = |b: u64| b as f64 / size as f64 * w;
+    cr.set_source_rgba(accent.red() as f64, accent.green() as f64, accent.blue() as f64, 1.0);
+    for c in conns {
+        cr.rectangle(x(c.start), 0.0, (x(c.pos) - x(c.start)).max(0.0), h);
+    }
+    cr.fill().ok();
+    cr.set_source_rgba(fg.red() as f64, fg.green() as f64, fg.blue() as f64, 0.9);
+    for c in conns.iter().filter(|c| c.active) {
+        cr.rectangle(x(c.pos) - 1.0, 0.0, 2.0, h);
+    }
+    cr.fill().ok();
 }
 
 fn rounded(cr: &gtk::cairo::Context, w: f64, h: f64, r: f64) {

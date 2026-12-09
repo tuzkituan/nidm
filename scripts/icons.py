@@ -1,37 +1,28 @@
 #!/usr/bin/env python3
-"""Writes the icon PNGs. Same drawing as crates/app/src/icon.rs."""
-import struct, zlib
+"""Renders the PNG icons from the SVGs in assets/ (needs librsvg's Python bindings)."""
 from pathlib import Path
 
-def rgba(size):
-    ss = 4
-    out = bytearray()
-    for py in range(size):
-        out.append(0)  # PNG filter: none
-        for px in range(size):
-            disc = arrow = 0
-            for sy in range(ss):
-                for sx in range(ss):
-                    x = (px + (sx + 0.5) / ss) / size
-                    y = (py + (sy + 0.5) / ss) / size
-                    if (x - 0.5) ** 2 + (y - 0.5) ** 2 <= 0.25:
-                        disc += 1
-                        shaft = abs(x - 0.5) <= 0.075 and 0.2 <= y < 0.56
-                        head = 0.48 <= y < 0.8 and abs(x - 0.5) <= (0.8 - y) * 0.85
-                        arrow += shaft or head
-            a = arrow / max(disc, 1)
-            mix = lambda blue: int(blue + (255 - blue) * a)
-            out += bytes([mix(0), mix(120), mix(212), int(disc / ss / ss * 255)])
-    return bytes(out)
+import cairo
+import gi
 
-def png(path, size):
-    def chunk(kind, data):
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-    ihdr = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
-    data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(rgba(size), 9)) + chunk(b"IEND", b"")
-    Path(path).write_bytes(data)
+gi.require_version("Rsvg", "2.0")
+from gi.repository import Rsvg  # noqa: E402
 
 root = Path(__file__).resolve().parent.parent
-png(root / "assets/nidm.png", 256)
+app = root / "assets/io.github.tuzkituan.nidm.svg"
+tray = root / "assets/tray.svg"
+
+
+def render(svg, size, out):
+    handle = Rsvg.Handle.new_from_file(str(svg))
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
+    rect = Rsvg.Rectangle()
+    rect.x, rect.y, rect.width, rect.height = 0, 0, size, size
+    handle.render_document(cairo.Context(surface), rect)
+    surface.write_to_png(str(out))
+
+
+render(app, 256, root / "assets/nidm.png")
+render(tray, 64, root / "assets/tray.png")
 for s in (16, 32, 48, 128):
-    png(root / f"extension/public/icon/{s}.png", s)
+    render(app, s, root / f"extension/public/icon/{s}.png")

@@ -25,6 +25,7 @@ cp -a %{_stage}/. %{buildroot}/
 /usr/bin/nidm-host
 /usr/share/applications/io.github.tuzkituan.nidm.desktop
 /usr/share/icons/hicolor/256x256/apps/io.github.tuzkituan.nidm.png
+/usr/share/icons/hicolor/scalable/apps/io.github.tuzkituan.nidm.svg
 /usr/lib/mozilla/native-messaging-hosts/com.tuzkituan.nidm.json
 /usr/lib64/mozilla/native-messaging-hosts/com.tuzkituan.nidm.json
 %config(noreplace) /etc/opt/chrome/native-messaging-hosts/com.tuzkituan.nidm.json

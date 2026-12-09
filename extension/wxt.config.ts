@@ -2,10 +2,10 @@ import { defineConfig } from 'wxt';
 
 export default defineConfig({
   manifest: ({ browser }) => ({
-    name: 'nidm',
-    description: 'Send downloads and links to the nidm download manager',
+    name: 'NIDM',
+    description: 'Send downloads and links to the NIDM download manager',
     permissions: ['downloads', 'cookies', 'contextMenus', 'nativeMessaging', 'storage'],
-    // Cookies for any site, so downloads behind a login keep working in nidm.
+    // Cookies for any site, so downloads behind a login keep working in NIDM.
     host_permissions: ['<all_urls>'],
     // Public key only: pins the Chrome extension ID to fhaabjkklhflmfelpmmajbibkpmlcnej, which
     // scripts/install.sh allows in the native messaging manifest.

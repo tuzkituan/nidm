@@ -9,6 +9,7 @@ anyhow = "1.0.105"
 arboard = "3.7.0"
 nidm-core = { version = "0.1.0", path = "../core" }
 notify-rust = "4.19.0"
+png = "0.18.1"
 tokio = { version = "1.54.1", features = ["full"] }
 tray-icon = { version = "0.28.0", default-features = false, features = ["ksni"] }
 

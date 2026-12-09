@@ -1,11 +1,11 @@
-# nidm
+# NIDM
 
 A download manager for the desktop, written in Rust. On Linux the UI is GTK 4 and libadwaita, so it looks and behaves like a GNOME app; Windows and macOS (later) get a [Slint](https://slint.dev) UI.
 
 - **Segmented downloads**: each file is fetched over several connections (8 by default). When a connection finishes its part, it splits the largest remaining part in half, so every connection stays busy until the end.
 - **Pause and resume**, including after quitting or a crash. Progress is saved every 2 seconds; if the file changed on the server (`ETag`, `Last-Modified` or size), the download restarts from zero.
 - **Queue** with a limit on downloads at once, a global **speed limit** and a daily **schedule** window.
-- **Browser extension** (Chrome, Chromium, Brave, Edge, Firefox) that sends downloads and links to nidm with the page's cookies and referrer, so downloads behind a login still work.
+- **Browser extension** (Chrome, Chromium, Brave, Edge, Firefox) that sends downloads and links to NIDM with the page's cookies and referrer, so downloads behind a login still work.
 - **Tray icon**, **clipboard** watching for copied download links, and a notification when a download finishes or fails.
 
 ## Install
@@ -42,8 +42,8 @@ The Chrome build pins its extension ID with a public key in `wxt.config.ts`, so 
 
 ## Use
 
-- `nidm [URL...]` opens the window and queues the URLs. If nidm is already running, the URLs go to it.
-- Closing the window keeps nidm downloading in the tray; quit from the tray menu.
+- `nidm [URL...]` opens the window and queues the URLs. If NIDM is already running, the URLs go to it.
+- Closing the window keeps NIDM downloading in the tray; quit from the tray menu.
 - On GNOME the tray icon needs the AppIndicator extension. Without it, run `nidm` again to bring the window back.
 
 State lives in `~/.local/share/nidm/downloads.json`, settings in `~/.config/nidm/settings.json`.
@@ -57,7 +57,7 @@ State lives in `~/.local/share/nidm/downloads.json`, settings in `~/.config/nidm
 | `crates/host` | Native messaging host the extension talks to |
 | `extension` | WXT browser extension |
 | `scripts/install.sh` | User install for Linux |
-| `scripts/icons.py` | Regenerates the PNG icons |
+| `scripts/icons.py` | Renders the PNG icons from the SVGs in `assets/` |
 
 ## Limits
 

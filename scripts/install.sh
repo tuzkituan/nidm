@@ -22,11 +22,12 @@ fi
 install -Dm755 "$built/nidm" "$bin/nidm"
 install -Dm755 "$built/nidm-host" "$bin/nidm-host"
 install -Dm644 "$root/assets/nidm.png" "$share/icons/hicolor/256x256/apps/$app_id.png"
+install -Dm644 "$root/assets/$app_id.svg" "$share/icons/hicolor/scalable/apps/$app_id.svg"
 
 install -Dm644 /dev/stdin "$share/applications/$app_id.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=nidm
+Name=NIDM
 Comment=Download manager
 Exec=$bin/nidm %U
 Icon=$app_id
@@ -39,7 +40,7 @@ manifest() {
   cat <<JSON
 {
   "name": "$host",
-  "description": "nidm download manager",
+  "description": "NIDM download manager",
   "path": "$bin/nidm-host",
   "type": "stdio",
   $1

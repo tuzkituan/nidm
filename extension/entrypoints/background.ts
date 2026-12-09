@@ -2,12 +2,12 @@ import { enabled, sendToNidm } from '@/lib/nidm';
 
 const MENU_ID = 'nidm-download-link';
 
-/** Links handed back to the browser because nidm could not take them. */
+/** Links handed back to the browser because NIDM could not take them. */
 const fallback = new Set<string>();
 
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(() => {
-    browser.contextMenus.create({ id: MENU_ID, title: 'Download with nidm', contexts: ['link'] });
+    browser.contextMenus.create({ id: MENU_ID, title: 'Download with NIDM', contexts: ['link'] });
   });
 
   browser.contextMenus.onClicked.addListener((info) => {

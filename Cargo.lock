@@ -3428,6 +3428,7 @@ dependencies = [
  "libadwaita",
  "nidm-core",
  "notify-rust",
+ "png",
  "slint",
  "slint-build",
  "tokio",

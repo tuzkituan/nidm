@@ -21,7 +21,7 @@ pub struct Tray {
 impl Tray {
     pub fn new() -> Result<Self> {
         let entries = [
-            ("Show nidm", Action::Show),
+            ("Show NIDM", Action::Show),
             ("Resume all", Action::ResumeAll),
             ("Pause all", Action::PauseAll),
             ("Quit", Action::Quit),
@@ -37,9 +37,12 @@ impl Tray {
             items.push((item.id().clone(), action));
         }
         let icon = TrayIconBuilder::new()
-            .with_tooltip("nidm")
-            .with_title("nidm")
-            .with_icon(Icon::from_rgba(crate::icon::rgba(32), 32, 32)?)
+            .with_tooltip("NIDM")
+            .with_title("NIDM")
+            .with_icon({
+                let img = crate::icon::tray();
+                Icon::from_rgba(img.rgba, img.width, img.height)?
+            })
             .with_menu(Box::new(menu))
             .build()?;
         Ok(Self { _icon: icon, items })

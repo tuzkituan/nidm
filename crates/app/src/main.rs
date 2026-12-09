@@ -77,7 +77,7 @@ async fn notify_events(manager: Manager) {
         // show() blocks on D-Bus.
         std::thread::spawn(move || {
             let _ = notify_rust::Notification::new()
-                .appname("nidm")
+                .appname("NIDM")
                 .summary(summary)
                 .body(&body)
                 .icon("folder-download")

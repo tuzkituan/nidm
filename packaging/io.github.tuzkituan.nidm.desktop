@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=nidm
+Name=NIDM
 Comment=Download manager
 Exec=nidm %U
 Icon=io.github.tuzkituan.nidm

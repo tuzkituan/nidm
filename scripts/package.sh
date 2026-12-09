@@ -25,9 +25,10 @@ install -Dm755 target/release/nidm "$stage/usr/bin/nidm"
 install -Dm755 target/release/nidm-host "$stage/usr/bin/nidm-host"
 install -Dm644 "packaging/$app_id.desktop" "$stage/usr/share/applications/$app_id.desktop"
 install -Dm644 assets/nidm.png "$stage/usr/share/icons/hicolor/256x256/apps/$app_id.png"
+install -Dm644 "assets/$app_id.svg" "$stage/usr/share/icons/hicolor/scalable/apps/$app_id.svg"
 install -Dm644 LICENSE "$stage/usr/share/licenses/nidm/LICENSE"
 manifest() {
-  printf '{\n  "name": "%s",\n  "description": "nidm download manager",\n  "path": "/usr/bin/nidm-host",\n  "type": "stdio",\n  %s\n}\n' "$host" "$1"
+  printf '{\n  "name": "%s",\n  "description": "NIDM download manager",\n  "path": "/usr/bin/nidm-host",\n  "type": "stdio",\n  %s\n}\n' "$host" "$1"
 }
 for dir in etc/opt/chrome etc/chromium etc/opt/edge etc/opt/brave.com/brave; do
   manifest "\"allowed_origins\": [\"chrome-extension://$chrome_id/\"]" |
@@ -81,7 +82,7 @@ podman run --rm -v "$root:/src:Z" docker.io/library/archlinux:latest bash -euc "
 tar_dir=nidm-$version-linux-x86_64
 mkdir -p "$dist/$tar_dir/bin" "$dist/$tar_dir/assets" "$dist/$tar_dir/scripts"
 cp target/release/nidm target/release/nidm-host "$dist/$tar_dir/bin/"
-cp assets/nidm.png "$dist/$tar_dir/assets/"
+cp assets/nidm.png "assets/$app_id.svg" "$dist/$tar_dir/assets/"
 cp scripts/install.sh "$dist/$tar_dir/scripts/"
 cp LICENSE README.md "$dist/$tar_dir/"
 tar -C "$dist" -czf "$dist/$tar_dir.tar.gz" "$tar_dir"

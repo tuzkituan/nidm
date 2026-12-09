@@ -71,7 +71,7 @@ struct RowWidgets {
 
 impl Ui {
     fn build(app: &adw::Application, manager: Manager) -> Rc<Self> {
-        let title = adw::WindowTitle::new("nidm", "");
+        let title = adw::WindowTitle::new("NIDM", "");
         let header = adw::HeaderBar::new();
         header.set_title_widget(Some(&title));
         let add = gtk::Button::builder()
@@ -86,7 +86,7 @@ impl Ui {
         downloads.append(Some("_Pause All"), Some("app.pause-all"));
         let general = gio::Menu::new();
         general.append(Some("_Preferences"), Some("app.preferences"));
-        general.append(Some("_About nidm"), Some("app.about"));
+        general.append(Some("_About NIDM"), Some("app.about"));
         general.append(Some("_Quit"), Some("app.quit"));
         let menu = gio::Menu::new();
         menu.append_section(None, &downloads);
@@ -136,7 +136,7 @@ impl Ui {
         gtk::Window::set_default_icon_name(APP_ID);
         let window = adw::ApplicationWindow::builder()
             .application(app)
-            .title("nidm")
+            .title("NIDM")
             .default_width(720)
             .default_height(540)
             .content(&view)
@@ -545,7 +545,7 @@ impl Ui {
 
     fn about(&self) {
         adw::AboutDialog::builder()
-            .application_name("nidm")
+            .application_name("NIDM")
             .application_icon(APP_ID)
             .version(env!("CARGO_PKG_VERSION"))
             .comments("Download manager with segmented, resumable downloads")

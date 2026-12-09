@@ -17,10 +17,9 @@ slint::include_modules!();
 
 pub fn run(manager: Manager, listener: Listener) -> Result<()> {
     let window = MainWindow::new()?;
+    let img = icon::app();
     window.set_app_icon(slint::Image::from_rgba8(slint::SharedPixelBuffer::clone_from_slice(
-        &icon::rgba(64),
-        64,
-        64,
+        &img.rgba, img.width, img.height,
     )));
     let model = Rc::new(VecModel::<Row>::default());
     window.set_rows(model.clone().into());

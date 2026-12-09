@@ -8,6 +8,6 @@ toggle.addEventListener('change', () => void enabled.setValue(toggle.checked));
 
 const message = await lastError.getValue();
 if (message) {
-  error.textContent = `Last attempt failed: ${message}. Is nidm installed? Run scripts/install.sh.`;
+  error.textContent = `Last attempt failed: ${message}. Is the NIDM app installed?`;
   error.hidden = false;
 }

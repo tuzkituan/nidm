@@ -1,30 +1,42 @@
-//! The app icon, drawn at runtime: a white arrow on a blue disc.
+//! Icons rendered from the SVGs in assets/ by scripts/icons.py.
 
-pub fn rgba(size: u32) -> Vec<u8> {
-    const SS: u32 = 4; // samples per axis, for smooth edges
-    let mut out = Vec::with_capacity((size * size * 4) as usize);
-    for py in 0..size {
-        for px in 0..size {
-            let (mut disc, mut arrow) = (0u32, 0u32);
-            for sy in 0..SS {
-                for sx in 0..SS {
-                    let x = (px as f32 + (sx as f32 + 0.5) / SS as f32) / size as f32;
-                    let y = (py as f32 + (sy as f32 + 0.5) / SS as f32) / size as f32;
-                    if (x - 0.5).powi(2) + (y - 0.5).powi(2) <= 0.25 {
-                        disc += 1;
-                        let shaft = (x - 0.5).abs() <= 0.075 && (0.2..0.56).contains(&y);
-                        let head = (0.48..0.8).contains(&y) && (x - 0.5).abs() <= (0.8 - y) * 0.85;
-                        if shaft || head {
-                            arrow += 1;
-                        }
-                    }
-                }
-            }
-            let n = (SS * SS) as f32;
-            let a = arrow as f32 / disc.max(1) as f32;
-            let mix = |blue: f32| (blue + (255.0 - blue) * a) as u8;
-            out.extend([mix(0.0), mix(120.0), mix(212.0), (disc as f32 / n * 255.0) as u8]);
-        }
+pub struct Image {
+    pub rgba: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// White glyph for the tray, like the other top bar icons.
+pub fn tray() -> Image {
+    decode(include_bytes!("../../../assets/tray.png"))
+}
+
+/// The app icon. GTK takes it from the icon theme instead.
+#[cfg(not(target_os = "linux"))]
+pub fn app() -> Image {
+    decode(include_bytes!("../../../assets/nidm.png"))
+}
+
+fn decode(bytes: &[u8]) -> Image {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
+    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::ALPHA);
+    let mut reader = decoder.read_info().expect("bundled PNG");
+    let mut rgba = vec![0; reader.output_buffer_size().expect("bundled PNG size")];
+    let info = reader.next_frame(&mut rgba).expect("bundled PNG");
+    rgba.truncate(info.buffer_size());
+    Image {
+        rgba,
+        width: info.width,
+        height: info.height,
     }
-    out
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn tray_icon_decodes_to_rgba() {
+        let img = super::tray();
+        assert_eq!((img.width, img.height), (64, 64));
+        assert_eq!(img.rgba.len(), 64 * 64 * 4);
+    }
 }

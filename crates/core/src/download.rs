@@ -23,7 +23,8 @@ const RETRIES: u32 = 5;
 
 pub struct Segments {
     pub list: Vec<Segment>,
-    owned: Vec<bool>,
+    /// A worker is fetching this segment.
+    pub owned: Vec<bool>,
 }
 
 impl Segments {

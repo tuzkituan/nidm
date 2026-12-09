@@ -35,6 +35,16 @@ pub struct Item {
     pub resumable: bool,
 }
 
+/// One part of a download and the connection fetching it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Connection {
+    pub start: u64,
+    pub end: u64,
+    pub pos: u64,
+    /// A connection is receiving this part right now.
+    pub active: bool,
+}
+
 #[derive(Debug, Clone)]
 pub enum Event {
     Finished { id: u64, name: String, path: PathBuf },
@@ -277,6 +287,29 @@ impl Manager {
                 resumable: e.rec.resumable,
             })
             .collect()
+    }
+
+    /// The parts of a download in file order, for a per-connection view.
+    pub fn connections(&self, id: u64) -> Vec<Connection> {
+        let st = self.lock();
+        let Some(e) = st.entries.iter().find(|e| e.rec.id == id) else {
+            return Vec::new();
+        };
+        let running = e.rec.status == Status::Running;
+        let segs = e.segs.lock().unwrap();
+        let mut out: Vec<Connection> = segs
+            .list
+            .iter()
+            .enumerate()
+            .map(|(i, s)| Connection {
+                start: s.start,
+                end: s.end,
+                pos: s.pos,
+                active: running && s.remaining() > 0 && segs.owned.get(i).copied().unwrap_or(false),
+            })
+            .collect();
+        out.sort_by_key(|c| c.start);
+        out
     }
 
     /// Writes the download list now, e.g. before quitting.

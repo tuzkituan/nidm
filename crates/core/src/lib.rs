@@ -9,5 +9,5 @@ mod probe;
 pub mod schedule;
 mod store;
 
-pub use manager::{Event, Item, Manager};
+pub use manager::{Connection, Event, Item, Manager};
 pub use store::{AddRequest, Paths, Schedule, Settings, Status};

@@ -2,6 +2,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod clipboard;
+#[cfg(target_os = "linux")]
+mod details;
 mod fmt;
 #[cfg(target_os = "linux")]
 mod gtk_ui;

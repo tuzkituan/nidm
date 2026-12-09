@@ -11,7 +11,7 @@ use nidm_core::ipc::{self, Listener, Message};
 use nidm_core::schedule::parse_time;
 use nidm_core::{AddRequest, Item, Manager, Status};
 
-use crate::{clipboard, fmt, open_path, tray};
+use crate::{clipboard, details, fmt, open_path, tray};
 
 const APP_ID: &str = "io.github.tuzkituan.nidm";
 
@@ -158,11 +158,16 @@ impl Ui {
             manager,
         });
         ui.add_actions();
-        // Finished rows are activatable: clicking one opens the file.
+        // Clicking a row opens the file when finished, otherwise its details.
         let weak = Rc::downgrade(&ui);
         ui.list.connect_row_activated(move |_, row| {
-            if let (Some(ui), Ok(id)) = (weak.upgrade(), row.widget_name().parse()) {
-                ui.primary_action(id);
+            let (Some(ui), Ok(id)) = (weak.upgrade(), row.widget_name().parse()) else {
+                return;
+            };
+            match ui.item(id).map(|i| i.status) {
+                Some(Status::Done) => ui.primary_action(id),
+                Some(_) => details::show(&ui.window, ui.manager.clone(), id),
+                None => {}
             }
         });
         ui.start_timers();
@@ -308,11 +313,7 @@ impl Ui {
             .build();
         content.append(&top);
         content.append(&progress);
-        let row = gtk::ListBoxRow::builder()
-            .child(&content)
-            .name(id.to_string())
-            .activatable(false)
-            .build();
+        let row = gtk::ListBoxRow::builder().child(&content).name(id.to_string()).build();
 
         let ui = self.clone();
         action.connect_clicked(move |_| ui.primary_action(id));
@@ -577,7 +578,6 @@ fn update_row(w: &RowWidgets, it: &Item, schedule_open: bool) {
     }
     let done = it.status == Status::Done;
     w.action.set_visible(!done);
-    w.row.set_activatable(done);
     w.progress.set_visible(!done);
     match it.size {
         Some(size) if size > 0 => w.progress.set_fraction(it.done as f64 / size as f64),

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds nidm and installs it for the current user (Linux):
+# Installs nidm for the current user (Linux), building it first when run
+# from the repo:
 # binaries, launcher entry, icon and the browser native messaging host.
 set -euo pipefail
 
@@ -11,9 +12,15 @@ app_id=io.github.tuzkituan.nidm
 chrome_id=fhaabjkklhflmfelpmmajbibkpmlcnej
 firefox_id=nidm@tuzkituan
 
-cargo build --release --manifest-path "$root/Cargo.toml" -p nidm -p nidm-host
-install -Dm755 "$root/target/release/nidm" "$bin/nidm"
-install -Dm755 "$root/target/release/nidm-host" "$bin/nidm-host"
+# From a release tarball the binaries are prebuilt; from the repo, build them.
+if [ -x "$root/bin/nidm" ]; then
+  built=$root/bin
+else
+  cargo build --release --manifest-path "$root/Cargo.toml" -p nidm -p nidm-host
+  built=$root/target/release
+fi
+install -Dm755 "$built/nidm" "$bin/nidm"
+install -Dm755 "$built/nidm-host" "$bin/nidm-host"
 install -Dm644 "$root/assets/nidm.png" "$share/icons/hicolor/256x256/apps/$app_id.png"
 
 install -Dm644 /dev/stdin "$share/applications/$app_id.desktop" <<DESKTOP

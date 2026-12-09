@@ -1,0 +1,21 @@
+# Packs the prebuilt tree from scripts/package.sh; nothing is compiled here.
+pkgname=nidm
+pkgver=${NIDM_VERSION:-0.0.0}
+pkgrel=1
+pkgdesc='Download manager with segmented, resumable downloads'
+arch=('x86_64')
+url='https://github.com/tuzkituan/nidm'
+license=('MIT')
+depends=('gtk4' 'libadwaita' 'glibc' 'gcc-libs')
+options=('!strip' '!debug')
+backup=(
+  'etc/opt/chrome/native-messaging-hosts/com.tuzkituan.nidm.json'
+  'etc/chromium/native-messaging-hosts/com.tuzkituan.nidm.json'
+  'etc/opt/edge/native-messaging-hosts/com.tuzkituan.nidm.json'
+  'etc/opt/brave.com/brave/native-messaging-hosts/com.tuzkituan.nidm.json'
+)
+
+package() {
+  cp -a "$NIDM_STAGE"/. "$pkgdir"/
+  rm -rf "$pkgdir/usr/lib64"
+}

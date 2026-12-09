@@ -10,6 +10,19 @@ A download manager for the desktop, written in Rust. On Linux the UI is GTK 4 an
 
 ## Install
 
+Get a package from [Releases](https://github.com/tuzkituan/nidm/releases):
+
+| System | File | Install |
+| --- | --- | --- |
+| Debian 13+, Ubuntu 25.04+ | `nidm_*_amd64.deb` | `sudo apt install ./nidm_*_amd64.deb` |
+| Fedora | `nidm-*.x86_64.rpm` | `sudo dnf install ./nidm-*.x86_64.rpm` |
+| Arch | `nidm-*-x86_64.pkg.tar.zst` | `sudo pacman -U nidm-*-x86_64.pkg.tar.zst` |
+| Any distro with GTK 4.12+ and libadwaita 1.6+ | `nidm-*-linux-x86_64.tar.gz` | extract, then `scripts/install.sh` (installs to `~/.local`, no root) |
+
+The packages register the browser host for Chrome, Chromium, Brave, Edge and Firefox. For the extension, load `nidm-extension-*-chrome.zip` (unzipped) or `nidm-extension-*-firefox.zip` from the same release.
+
+### From source
+
 Building on Linux needs the GTK 4 and libadwaita headers (`sudo apt install libgtk-4-dev libadwaita-1-dev` on Debian and Ubuntu).
 
 ```sh
@@ -56,4 +69,5 @@ State lives in `~/.local/share/nidm/downloads.json`, settings in `~/.config/nidm
 ```sh
 cargo test          # engine tests run against a local HTTP server
 cargo run -p nidm
+scripts/package.sh  # Linux release files into dist/ (needs podman for the .rpm and Arch package)
 ```

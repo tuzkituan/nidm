@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=nidm
+Comment=Download manager
+Exec=nidm %U
+Icon=io.github.tuzkituan.nidm
+Terminal=false
+Categories=Network;FileTransfer;GTK;
+Keywords=download;manager;segmented;resume;
+StartupNotify=true

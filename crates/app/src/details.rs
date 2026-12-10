@@ -124,6 +124,7 @@ pub fn show(parent: &impl IsA<gtk::Window>, manager: Manager, id: u64) {
         .content(&view)
         .build();
 
+    let focus = toggle.clone();
     let update = move || {
         let Some(it) = manager.snapshot().into_iter().find(|i| i.id == id) else {
             return false;
@@ -223,9 +224,9 @@ pub fn show(parent: &impl IsA<gtk::Window>, manager: Manager, id: u64) {
         }
     });
     OPEN.with_borrow_mut(|m| m.insert(id, window.clone()));
+    // Otherwise focus lands on the selectable address, selecting it or showing a caret.
+    GtkWindowExt::set_focus(&window, Some(&focus));
     window.present();
-    // Focus lands on the address and would select all of it.
-    glib::idle_add_local_once(move || address.select_region(0, 0));
 }
 
 fn label(classes: &[&str]) -> gtk::Label {

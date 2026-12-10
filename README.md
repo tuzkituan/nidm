@@ -3,10 +3,7 @@
 A download manager for the desktop, written in Rust. On Linux the UI is GTK 4 and libadwaita, so it looks and behaves like a GNOME app; Windows and macOS (later) get a [Slint](https://slint.dev) UI.
 
 <p align="center">
-  <img src="docs/screenshots/main.png" width="100%" alt="NIDM main window with an active, a paused and two finished downloads">
-</p>
-<p align="center">
-  <img src="docs/screenshots/details-and-preferences.png" width="100%" alt="Download details with a map of the file and one line per connection, next to the preferences">
+  <img src="docs/screenshots/screenshot.png" width="100%" alt="NIDM: the download list, a download's details with one line per connection, and the preferences">
 </p>
 
 - **Segmented downloads**: each file is fetched over several connections (8 by default). When a connection finishes its part, it splits the largest remaining part in half, so every connection stays busy until the end.

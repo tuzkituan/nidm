@@ -10,7 +10,7 @@ A download manager for the desktop, written in Rust. On Linux the UI is GTK 4 an
 - **Pause and resume**, including after quitting or a crash. Progress is saved every 2 seconds; if the file changed on the server (`ETag`, `Last-Modified` or size), the download restarts from zero.
 - **Queue** with a limit on downloads at once, a global **speed limit** and a daily **schedule** window.
 - **Browser extension** (Chrome, Chromium, Brave, Edge, Firefox) that sends downloads and links to NIDM with the page's cookies and referrer, so downloads behind a login still work.
-- **Tray icon**, **clipboard** watching for copied download links, and a notification when a download finishes or fails.
+- **Tray icon**, optional **start on login** (in the tray), **clipboard** watching for copied download links, and a notification when a download finishes or fails.
 
 ## Install
 

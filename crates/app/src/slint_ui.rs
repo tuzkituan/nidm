@@ -11,11 +11,11 @@ use nidm_core::schedule::parse_time;
 use nidm_core::{AddRequest, Item, Manager, Status};
 use slint::{ComponentHandle, Model, SharedString, Timer, TimerMode, VecModel, Weak};
 
-use crate::{clipboard, fmt, icon, open_path, tray};
+use crate::{autostart, clipboard, fmt, icon, open_path, tray};
 
 slint::include_modules!();
 
-pub fn run(manager: Manager, listener: Listener) -> Result<()> {
+pub fn run(manager: Manager, listener: Listener, hidden: bool) -> Result<()> {
     let window = MainWindow::new()?;
     let img = icon::app();
     window.set_app_icon(slint::Image::from_rgba8(slint::SharedPixelBuffer::clone_from_slice(
@@ -84,7 +84,9 @@ pub fn run(manager: Manager, listener: Listener) -> Result<()> {
     }
 
     // Closing the window hides it; the app keeps downloading until Quit.
-    window.show()?;
+    if !hidden {
+        window.show()?;
+    }
     slint::run_event_loop_until_quit()?;
     Ok(())
 }
@@ -152,6 +154,7 @@ fn wire_callbacks(w: &MainWindow, manager: &Manager) {
         w.set_s_start(s.schedule.start.into());
         w.set_s_stop(s.schedule.stop.into());
         w.set_s_clipboard(s.watch_clipboard);
+        w.set_s_login(autostart::enabled());
         w.set_s_error(SharedString::new());
         w.set_settings_open(true);
     });
@@ -170,6 +173,12 @@ fn wire_callbacks(w: &MainWindow, manager: &Manager) {
         };
         if !error.is_empty() {
             w.set_s_error(error.into());
+            return;
+        }
+        if w.get_s_login() != autostart::enabled()
+            && let Err(e) = autostart::set(w.get_s_login())
+        {
+            w.set_s_error(format!("Start on login not changed: {e}").into());
             return;
         }
         let mut s = m.settings();

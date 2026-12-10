@@ -85,6 +85,7 @@ export component MainWindow inherits Window {
     in-out property <string> s-start;
     in-out property <string> s-stop;
     in-out property <bool> s-clipboard;
+    in-out property <bool> s-login;
     in-out property <string> s-error;
 
     callback add(string, string);
@@ -348,6 +349,10 @@ export component MainWindow inherits Window {
         Field {
             label: "Watch the clipboard";
             CheckBox { checked <=> root.s-clipboard; text: "Offer to download copied links"; }
+        }
+        Field {
+            label: "Start on login";
+            CheckBox { checked <=> root.s-login; text: "Open in the tray when you log in"; }
         }
         if root.s-error != "": Text {
             text: root.s-error;

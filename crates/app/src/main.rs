@@ -1,6 +1,7 @@
 // No console window on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod autostart;
 mod clipboard;
 #[cfg(target_os = "linux")]
 mod details;
@@ -20,6 +21,8 @@ use nidm_core::{AddRequest, Event, Manager, Paths};
 
 fn main() -> Result<()> {
     let urls: Vec<String> = std::env::args().skip(1).filter(|a| !a.starts_with('-')).collect();
+    // Started on login: stay in the tray.
+    let hidden = std::env::args().any(|a| a == autostart::HIDDEN);
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(4)
         .enable_all()
@@ -31,7 +34,7 @@ fn main() -> Result<()> {
         Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
             // Already running: hand over and leave.
             return rt.block_on(async {
-                if urls.is_empty() {
+                if urls.is_empty() && !hidden {
                     ipc::send(&Message::Show).await?;
                 }
                 for url in urls {
@@ -57,9 +60,9 @@ fn main() -> Result<()> {
     rt.spawn(notify_events(manager.clone()));
 
     #[cfg(target_os = "linux")]
-    gtk_ui::run(manager.clone(), listener);
+    gtk_ui::run(manager.clone(), listener, hidden);
     #[cfg(not(target_os = "linux"))]
-    slint_ui::run(manager.clone(), listener)?;
+    slint_ui::run(manager.clone(), listener, hidden)?;
 
     manager.save();
     Ok(())

@@ -11,13 +11,13 @@ use nidm_core::ipc::{self, Listener, Message};
 use nidm_core::schedule::parse_time;
 use nidm_core::{AddRequest, Item, Manager, Status};
 
-use crate::{clipboard, details, fmt, open_path, tray};
+use crate::{autostart, clipboard, details, fmt, open_path, tray};
 
 const APP_ID: &str = "io.github.tuzkituan.nidm";
 
 type Handler = Box<dyn Fn(&Rc<Ui>)>;
 
-pub fn run(manager: Manager, listener: Listener) {
+pub fn run(manager: Manager, listener: Listener, hidden: bool) {
     let (show_tx, show_rx) = async_channel::unbounded::<()>();
     tokio::spawn(ipc::serve(listener, {
         let manager = manager.clone();
@@ -37,7 +37,7 @@ pub fn run(manager: Manager, listener: Listener) {
         .build();
     let show_rx = RefCell::new(Some(show_rx));
     app.connect_activate(move |app| {
-        let ui = Ui::build(app, manager.clone());
+        let ui = Ui::build(app, manager.clone(), hidden);
         if let Some(rx) = show_rx.borrow_mut().take() {
             glib::spawn_future_local(async move {
                 while rx.recv().await.is_ok() {
@@ -70,7 +70,7 @@ struct RowWidgets {
 }
 
 impl Ui {
-    fn build(app: &adw::Application, manager: Manager) -> Rc<Self> {
+    fn build(app: &adw::Application, manager: Manager, hidden: bool) -> Rc<Self> {
         let title = adw::WindowTitle::new("NIDM", "");
         let header = adw::HeaderBar::new();
         header.set_title_widget(Some(&title));
@@ -172,7 +172,9 @@ impl Ui {
         });
         ui.start_timers();
         ui.refresh();
-        ui.window.present();
+        if !hidden {
+            ui.window.present();
+        }
         ui
     }
 
@@ -510,8 +512,14 @@ impl Ui {
             .subtitle("Ask to download links to files you copy")
             .active(s.watch_clipboard)
             .build();
-        let general = adw::PreferencesGroup::builder().title("Clipboard").build();
+        let general = adw::PreferencesGroup::builder().title("General").build();
         general.add(&clipboard);
+        let login = adw::SwitchRow::builder()
+            .title("Start on Login")
+            .subtitle("Open in the tray when you log in")
+            .active(autostart::enabled())
+            .build();
+        general.add(&login);
 
         let page = adw::PreferencesPage::new();
         page.add(&downloads);
@@ -529,6 +537,12 @@ impl Ui {
             new.max_concurrent = max.value() as usize;
             new.speed_limit_kib = limit.value() as u64;
             new.watch_clipboard = clipboard.is_active();
+            if login.is_active() != autostart::enabled()
+                && let Err(e) = autostart::set(login.is_active())
+            {
+                ui.toasts
+                    .add_toast(adw::Toast::new(&format!("Start on login not changed: {e}")));
+            }
             let (from, to) = (start.text().trim().to_owned(), stop.text().trim().to_owned());
             if parse_time(&from).is_some() && parse_time(&to).is_some() {
                 new.schedule.enabled = schedule.enables_expansion();

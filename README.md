@@ -6,10 +6,7 @@ A download manager for the desktop, written in Rust. On Linux the UI is GTK 4 an
   <img src="docs/screenshots/main.png" width="100%" alt="NIDM main window with an active, a paused and two finished downloads">
 </p>
 <p align="center">
-  <img src="docs/screenshots/details.png" width="100%" alt="Download details with progress, a map of the file and one line per connection">
-</p>
-<p align="center">
-  <img src="docs/screenshots/preferences.png" width="100%" alt="Preferences: download folder, connections, speed limit, schedule and clipboard">
+  <img src="docs/screenshots/details-and-preferences.png" width="100%" alt="Download details with a map of the file and one line per connection, next to the preferences">
 </p>
 
 - **Segmented downloads**: each file is fetched over several connections (8 by default). When a connection finishes its part, it splits the largest remaining part in half, so every connection stays busy until the end.

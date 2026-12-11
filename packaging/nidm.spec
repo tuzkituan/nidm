@@ -34,6 +34,9 @@ cp -a %{_stage}/. %{buildroot}/
 %config(noreplace) /etc/opt/brave.com/brave/native-messaging-hosts/com.tuzkituan.nidm.json
 
 %changelog
+* Fri Dec 11 2026 Tuan Nguyen <tuannguyenitpy@gmail.com> - 0.1.4-1
+- Finished downloads whose file was deleted now say so
+
 * Fri Dec 11 2026 Tuan Nguyen <tuannguyenitpy@gmail.com> - 0.1.3-1
 - Long links no longer break the details window
 

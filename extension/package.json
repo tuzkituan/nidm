@@ -2,7 +2,7 @@
   "name": "nidm-extension",
   "description": "Send browser downloads to nidm",
   "private": true,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "type": "module",
   "scripts": {
     "dev": "wxt",

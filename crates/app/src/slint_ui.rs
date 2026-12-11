@@ -250,6 +250,7 @@ fn row(it: &Item, schedule_open: bool) -> Row {
         Status::Running if it.done == 0 => ("Connecting", 1, String::new()),
         Status::Running => ("Downloading", 1, String::new()),
         Status::Paused => ("Paused", 2, String::new()),
+        Status::Done if it.deleted() => ("Deleted", 5, String::new()),
         Status::Done => ("Complete", 3, String::new()),
         Status::Failed(e) => ("Error", 4, e.clone()),
     };

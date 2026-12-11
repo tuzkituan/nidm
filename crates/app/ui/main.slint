@@ -10,7 +10,7 @@ export struct Row {
     speed: string,
     eta: string,
     status: string,
-    // 0 queued, 1 running, 2 paused, 3 done, 4 failed
+    // 0 queued, 1 running, 2 paused, 3 done, 4 failed, 5 file deleted
     state: int,
     detail: string,
 }
@@ -219,7 +219,7 @@ export component MainWindow inherits Window {
                         text: row.status;
                         width: 90px;
                         vertical-alignment: center;
-                        color: i == root.selected ? fg : row.state == 4 ? #d13438 : row.state == 3 ? #107c10 : Palette.foreground;
+                        color: i == root.selected ? fg : row.state >= 4 ? #d13438 : row.state == 3 ? #107c10 : Palette.foreground;
                     }
                 }
             }

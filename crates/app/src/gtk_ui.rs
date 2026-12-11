@@ -339,6 +339,9 @@ impl Ui {
         match it.status {
             Status::Running | Status::Queued => self.manager.pause(id),
             Status::Paused | Status::Failed(_) => self.manager.resume(id),
+            Status::Done if it.deleted() => {
+                self.toasts.add_toast(adw::Toast::new("The file was deleted"));
+            }
             Status::Done => {
                 gtk::FileLauncher::new(Some(&gio::File::for_path(&it.path))).launch(
                     Some(&self.window),
@@ -572,7 +575,7 @@ impl Ui {
 fn update_row(w: &RowWidgets, it: &Item, schedule_open: bool) {
     w.name.set_label(&it.name);
     w.status.set_label(&status_line(it, schedule_open));
-    let failed = matches!(it.status, Status::Failed(_));
+    let failed = matches!(it.status, Status::Failed(_)) || it.deleted();
     if failed != w.status.has_css_class("error") {
         if failed {
             w.status.add_css_class("error");
@@ -624,6 +627,7 @@ fn status_line(it: &Item, schedule_open: bool) -> String {
         Status::Queued => "Waiting for the schedule".into(),
         Status::Paused if it.done == 0 => "Paused".into(),
         Status::Paused => format!("Paused · {amount}"),
+        Status::Done if it.deleted() => "File deleted".into(),
         Status::Done => format!("Completed · {}", fmt::bytes(it.size.unwrap_or(it.done))),
         Status::Failed(e) => e.clone(),
     }

@@ -247,6 +247,7 @@ fn status_text(it: &Item) -> String {
         Status::Running if it.done == 0 => "Connecting".into(),
         Status::Running => "Receiving data".into(),
         Status::Paused => "Paused".into(),
+        Status::Done if it.deleted() => "File deleted".into(),
         Status::Done => "Completed".into(),
         Status::Failed(e) => e.clone(),
     }

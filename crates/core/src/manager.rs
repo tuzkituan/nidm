@@ -35,6 +35,13 @@ pub struct Item {
     pub resumable: bool,
 }
 
+impl Item {
+    /// Finished, but the file is no longer on disk.
+    pub fn deleted(&self) -> bool {
+        self.status == Status::Done && !self.path.exists()
+    }
+}
+
 /// One part of a download and the connection fetching it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Connection {

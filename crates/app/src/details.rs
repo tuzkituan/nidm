@@ -40,9 +40,13 @@ pub fn show(parent: &impl IsA<gtk::Window>, manager: Manager, id: u64) {
     let address = label(&[]);
     address.set_wrap(true);
     address.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    // Long links would push everything else out of the window.
+    address.set_lines(3);
+    address.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
     address.set_selectable(true);
     address.set_hexpand(true);
     address.set_label(&item.url);
+    address.set_tooltip_text(Some(&item.url));
     let size = label(&["numeric"]);
     let resume = label(&[]);
     let facts = gtk::Grid::builder().row_spacing(8).column_spacing(18).build();

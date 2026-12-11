@@ -303,7 +303,10 @@ export component MainWindow inherits Window {
         heading: "Download the copied link?";
         Text {
             text: root.offer-url;
-            wrap: word-wrap;
+            // URLs rarely have spaces: break anywhere, and cut very long ones.
+            wrap: char-wrap;
+            overflow: elide;
+            max-height: 120px;
         }
         HorizontalLayout {
             alignment: end;
